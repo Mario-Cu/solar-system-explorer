@@ -1,0 +1,695 @@
+/* HCI: Cognitive Load Minimization — dark space theme, no clutter, no scrollbars */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #0d1020 0%, #050508 70%);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #e8eaf0;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+#canvas-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Start gate: the scene already runs behind it */
+#start-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 100;
+  width: min(480px, calc(100vw - 32px));
+  padding: 28px 32px;
+  text-align: center;
+  background: rgba(8, 12, 26, 0.8);
+  border: 1px solid rgba(120, 160, 255, 0.3);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+}
+
+#start-panel h1 {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+  text-wrap: balance;
+}
+
+#start-panel p {
+  margin: 0 0 20px;
+  line-height: 1.45;
+  color: #c8d4f0;
+}
+
+#start-panel small {
+  display: block;
+  margin-top: 18px;
+  line-height: 1.45;
+  color: rgba(180, 195, 220, 0.85);
+}
+
+.start-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.start-buttons button {
+  padding: 0.8rem 1.4rem;
+  font: inherit;
+  font-weight: 600;
+  color: #e8eaf0;
+  background: transparent;
+  border: 1px solid rgba(120, 160, 255, 0.45);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+#btn-start {
+  background: rgba(60, 100, 200, 0.55);
+}
+
+.start-buttons button:hover {
+  border-color: rgba(160, 195, 255, 0.9);
+}
+
+button:focus-visible {
+  outline: 2px solid #a8c4ff;
+  outline-offset: 2px;
+}
+
+/* Webcam feed — corner placement, unobtrusive */
+#webcam-container {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 50;
+  width: min(380px, 38vw);
+  min-width: 280px;
+  border-radius: 10px;
+  overflow: hidden;
+  opacity: 0.95;
+  border: 2px solid rgba(100, 140, 220, 0.45);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  background: #000;
+}
+
+#webcam {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 160px;
+  max-height: 240px;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+/* 2D gesture cursor — mode-specific visual feedback */
+#gesture-cursor {
+  position: fixed;
+  z-index: 60;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: left 0.08s linear, top 0.08s linear, width 0.2s, height 0.2s, background 0.2s, border-color 0.2s, opacity 0.15s;
+}
+
+#gesture-cursor.hidden {
+  opacity: 0;
+}
+
+/* Right hand pointing cursor — blue dot */
+#gesture-cursor.mode-point {
+  background: rgba(100, 200, 255, 0.85);
+  border: 2px solid rgba(180, 230, 255, 0.95);
+  box-shadow: 0 0 14px rgba(100, 200, 255, 0.7);
+}
+
+/* Multimodal activity panel — top-left HUD */
+#activity-panel {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 50;
+  width: min(320px, calc(100vw - 240px));
+  padding: 12px 14px;
+  background: rgba(10, 15, 30, 0.72);
+  border: 1px solid rgba(80, 120, 200, 0.3);
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+#activity-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(80, 120, 200, 0.2);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 6px #4ade80;
+  flex-shrink: 0;
+}
+
+#activity-panel.paused #activity-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 6px #fbbf24;
+}
+
+#activity-panel.passive #activity-dot {
+  background: #6b7280;
+  box-shadow: 0 0 4px #6b7280;
+}
+
+#activity-panel.active-listening #activity-dot,
+#activity-panel.listening #activity-dot {
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+#activity-panel.speaking #activity-dot {
+  background: #60a5fa;
+  box-shadow: 0 0 8px #60a5fa;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.activity-block {
+  margin-bottom: 10px;
+}
+
+.activity-block:last-child {
+  margin-bottom: 0;
+}
+
+.activity-label {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(160, 180, 220, 0.85);
+  margin-bottom: 4px;
+}
+
+.activity-value {
+  margin: 0;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  color: #e8eaf0;
+  min-height: 1.6em;
+  word-break: break-word;
+}
+
+.activity-value.interim {
+  color: rgba(200, 210, 230, 0.65);
+  font-style: italic;
+}
+
+#activity-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+#activity-log::-webkit-scrollbar {
+  width: 4px;
+  display: block;
+}
+
+#activity-log::-webkit-scrollbar-thumb {
+  background: rgba(100, 140, 200, 0.35);
+  border-radius: 2px;
+}
+
+.log-item {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(80, 120, 200, 0.1);
+  font-size: 0.76rem;
+}
+
+.log-item:last-child {
+  border-bottom: none;
+}
+
+.log-time {
+  color: rgba(140, 160, 200, 0.6);
+  font-size: 0.68rem;
+}
+
+.log-channel {
+  font-weight: 600;
+}
+
+.log-voice .log-channel {
+  color: #93c5fd;
+}
+
+.log-gesture .log-channel {
+  color: #86efac;
+}
+
+.log-system .log-channel {
+  color: #fcd34d;
+}
+
+.log-mouse .log-channel {
+  color: #c4b5fd;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.hidden {
+  display: none !important;
+}
+
+#start-panel button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+#error-banner {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  max-width: min(480px, calc(100vw - 32px));
+  z-index: 200;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  color: #fecaca;
+  background: rgba(80, 20, 20, 0.85);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  border-radius: 8px;
+}
+
+/* Help menu — top right */
+#top-right-controls {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+#help-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+#help-toggle {
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #e8eaf0;
+  background: rgba(10, 15, 30, 0.75);
+  border: 1px solid rgba(80, 120, 200, 0.4);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+#help-toggle:hover {
+  background: rgba(30, 50, 90, 0.85);
+}
+
+#help-dropdown {
+  position: fixed;
+  top: 100px;
+  right: 16px;
+  z-index: 75;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 116px);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 20px;
+  background: rgba(10, 15, 30, 0.95);
+  border: 1px solid rgba(80, 120, 200, 0.35);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 140, 220, 0.6) rgba(20, 30, 50, 0.5);
+}
+
+#help-dropdown::-webkit-scrollbar {
+  width: 8px;
+}
+
+#help-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(100, 140, 220, 0.55);
+  border-radius: 4px;
+}
+
+#help-dropdown::-webkit-scrollbar-track {
+  background: rgba(20, 30, 50, 0.45);
+  border-radius: 4px;
+}
+
+.help-dropdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(80, 120, 200, 0.25);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+#help-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.help-section h3 {
+  margin: 10px 0 6px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(160, 180, 220, 0.9);
+}
+
+.help-section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.help-section li {
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.help-section li strong {
+  display: block;
+  color: #c8d4f0;
+}
+
+.help-section li span {
+  color: rgba(180, 195, 220, 0.85);
+}
+
+.help-action-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  color: #e8eaf0;
+  background: rgba(40, 60, 100, 0.45);
+  border: 1px solid rgba(100, 140, 220, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.help-action-btn:hover {
+  background: rgba(50, 80, 140, 0.6);
+}
+
+/* Mouse toolbar — top right, below help toggle */
+#mouse-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 210px;
+  justify-content: flex-end;
+}
+
+#mouse-toolbar button {
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  font-size: 0.85rem;
+  color: #e8eaf0;
+  background: rgba(10, 15, 30, 0.7);
+  border: 1px solid rgba(80, 120, 200, 0.35);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#mouse-toolbar button:hover {
+  background: rgba(40, 70, 120, 0.75);
+}
+
+#canvas-container {
+  cursor: crosshair;
+}
+
+/* ── Planet topic cards (screen-space ring around followed planet) ── */
+
+#planet-cards-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+#planet-cards-overlay.hidden {
+  display: none;
+}
+
+#planet-cards-overlay.visible {
+  opacity: 1;
+}
+
+#planet-cards-overlay.visible.behind-camera {
+  opacity: 0.35;
+}
+
+.planet-cards-title {
+  position: fixed;
+  left: 0;
+  top: 0;
+  padding: 6px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a8c4ff;
+  background: rgba(8, 14, 32, 0.82);
+  border: 1px solid rgba(90, 140, 220, 0.35);
+  border-radius: 22px;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.planet-cards-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.planet-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 124px;
+  padding: 14px 10px 11px;
+  pointer-events: auto;
+  cursor: pointer;
+  color: #e4e8f4;
+  background: linear-gradient(145deg, rgba(18, 28, 52, 0.88), rgba(10, 16, 34, 0.92));
+  border: 1px solid rgba(70, 120, 200, 0.4);
+  border-radius: 16px;
+  box-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+  transform: translate(-50%, -50%);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+  animation: planet-card-in 0.5s ease backwards;
+}
+
+.planet-card:nth-child(1) {
+  left: 0;
+  top: -162px;
+  animation-delay: 0.05s;
+}
+
+.planet-card:nth-child(2) {
+  left: 162px;
+  top: 0;
+  animation-delay: 0.12s;
+}
+
+.planet-card:nth-child(3) {
+  left: 0;
+  top: 162px;
+  animation-delay: 0.19s;
+}
+
+.planet-card:nth-child(4) {
+  left: -162px;
+  top: 0;
+  animation-delay: 0.26s;
+}
+
+.planet-card:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+  border-color: rgba(120, 180, 255, 0.75);
+  box-shadow:
+    0 6px 24px rgba(40, 90, 180, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.planet-card.active {
+  border-color: rgba(100, 200, 255, 0.95);
+  background: linear-gradient(145deg, rgba(30, 55, 100, 0.95), rgba(15, 30, 65, 0.95));
+  box-shadow:
+    0 0 22px rgba(60, 140, 255, 0.45),
+    inset 0 0 12px rgba(80, 160, 255, 0.15);
+}
+
+.planet-card-icon {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.planet-card-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.planet-card-hint {
+  font-size: 0.68rem;
+  color: rgba(160, 185, 230, 0.85);
+  text-align: center;
+  line-height: 1.25;
+  max-width: 112px;
+}
+
+@keyframes planet-card-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Do not suggest voice commands when nobody is listening */
+body:not(.voice-on) .planet-card-hint {
+  display: none;
+}
+
+/* Narrow screens: smaller panels, and cards that fit around the planet */
+@media (max-width: 640px) {
+  #activity-panel {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    width: calc(100vw - 24px);
+  }
+
+  /* Only what is said and heard: the log would cover the planet */
+  .activity-block:last-child,
+  body:not(.voice-on) .activity-block:nth-child(2) {
+    display: none;
+  }
+
+  #webcam-container {
+    top: 12px;
+    right: auto;
+    bottom: auto;
+    left: 12px;
+    width: 130px;
+    min-width: 0;
+  }
+
+  #webcam {
+    min-height: 0;
+  }
+
+  .planet-card {
+    width: 96px;
+    padding: 9px 6px 8px;
+  }
+
+  .planet-card:nth-child(1) {
+    top: -128px;
+  }
+
+  .planet-card:nth-child(2) {
+    left: 122px;
+  }
+
+  .planet-card:nth-child(3) {
+    top: 128px;
+  }
+
+  .planet-card:nth-child(4) {
+    left: -122px;
+  }
+
+  .planet-card-hint {
+    display: none;
+  }
+}

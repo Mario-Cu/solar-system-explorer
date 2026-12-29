@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sistema solar en 3D que se explora con la voz, las manos y el ratón. Three.js, MediaPipe y Web Speech API." />
+  <meta property="og:title" content="Explorador del Sistema Solar" />
+  <meta property="og:description" content="Señala un planeta y pregunta por él en voz alta." />
+  <meta property="og:image" content="https://mario-cu.github.io/solar-system-explorer/docs/saturn.png" />
+  <title>Explorador del Sistema Solar Multimodal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='%23ffcc33'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Import map: Three.js + MediaPipe Tasks Vision (ES modules via CDN) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- HCI: Minimal DOM — visual channel reserved for 3D scene only -->
+  <div id="canvas-container"></div>
+
+  <!-- Gesture cursor overlay (2D deixis pointer from index finger) -->
+  <div id="gesture-cursor" class="hidden" aria-hidden="true"></div>
+
+  <!-- Webcam preview: corner feed for MediaPipe HandLandmarker -->
+  <div id="webcam-container" class="hidden">
+    <video id="webcam" autoplay playsinline muted></video>
+  </div>
+
+  <!-- Browser policy gate: human interaction required before camera/mic -->
+  <main id="start-panel">
+    <h1>Explorador del Sistema Solar</h1>
+    <p>Señala un planeta con la mano o con el ratón y pide sus datos en voz alta.</p>
+    <div class="start-buttons">
+      <button id="btn-start" type="button">Voz, gestos y ratón</button>
+      <button id="btn-mouse" type="button">Solo ratón</button>
+    </div>
+    <small>
+      La imagen de la cámara se procesa en tu navegador y no se envía.
+      Para reconocer la voz, Chrome y Edge envían el audio a sus servidores.
+    </small>
+  </main>
+
+  <div id="error-banner" class="hidden" role="alert"></div>
+
+  <!-- Top-right: help + mouse controls -->
+  <div id="top-right-controls" class="hidden">
+    <div id="help-menu">
+      <button id="help-toggle" type="button" aria-expanded="false" aria-haspopup="true">
+        Ayuda ▾
+      </button>
+    </div>
+    <div id="mouse-toolbar" aria-label="Controles de ratón">
+      <button type="button" data-action="TIME_PAUSE" title="Pausar" aria-label="Pausar">⏸</button>
+      <button type="button" data-action="TIME_RESUME" title="Reanudar a velocidad normal" aria-label="Reanudar a velocidad normal">▶</button>
+      <button type="button" data-action="TIME_SLOW" title="Reducir tiempo (−0.5×)" aria-label="Reducir tiempo (−0.5×)">⏪</button>
+      <button type="button" data-action="TIME_FAST" title="Acelerar tiempo (+0.5×)" aria-label="Acelerar tiempo (+0.5×)">⏩</button>
+      <button type="button" data-action="MUTE_TOGGLE" title="Silenciar la voz" aria-label="Silenciar la voz">🔊</button>
+      <button type="button" data-action="ORBITS_SHOW" title="Mostrar órbitas" aria-label="Mostrar órbitas">◎</button>
+      <button type="button" data-action="ORBITS_HIDE" title="Ocultar órbitas" aria-label="Ocultar órbitas">◌</button>
+      <button type="button" data-action="ZOOM_IN" title="Acercar" aria-label="Acercar">🔍+</button>
+      <button type="button" data-action="ZOOM_OUT" title="Alejar" aria-label="Alejar">🔍−</button>
+      <button type="button" data-action="ZOOM_RESET" title="Volver a la vista general (Esc)" aria-label="Volver a la vista general (Esc)">🏠</button>
+    </div>
+  </div>
+
+  <div id="help-dropdown" class="hidden" role="menu">
+    <div class="help-dropdown-header">
+      <span>Comandos disponibles</span>
+      <button id="help-close" type="button" aria-label="Cerrar ayuda">✕</button>
+    </div>
+    <section class="help-section">
+      <h3>Comandos de voz</h3>
+      <ul id="help-voice-list"></ul>
+    </section>
+    <section class="help-section">
+      <h3>Gestos manuales</h3>
+      <ul id="help-gesture-list"></ul>
+    </section>
+    <section class="help-section">
+      <h3>Ratón y botones</h3>
+      <ul id="help-mouse-list"></ul>
+    </section>
+  </div>
+
+  <!-- Multimodal activity monitor — voice I/O + gesture/command log -->
+  <div id="activity-panel" class="hidden">
+    <div id="activity-header">
+      <span id="activity-dot"></span>
+      <span id="activity-status">Listo</span>
+    </div>
+    <div class="activity-block">
+      <span class="activity-label">Dices</span>
+      <p id="activity-input" class="activity-value">—</p>
+    </div>
+    <div class="activity-block">
+      <span class="activity-label">Escuchas</span>
+      <p id="activity-output" class="activity-value">—</p>
+    </div>
+    <div class="activity-block">
+      <span class="activity-label">Acciones</span>
+      <ul id="activity-log"></ul>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
